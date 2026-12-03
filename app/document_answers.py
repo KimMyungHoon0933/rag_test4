@@ -44,7 +44,7 @@ class GroundedReply:
 
 
 REPLY_PREFIX = re.compile(
-    r"^(?:(?:\[(?:답변|assistant|human|out|solut)\]\s*[:：]?|(?:답변|정답|assistant|answer)\s*[:：])\s*)+", re.I,
+    r"^(?:(?:\[(?:답변|도우미|assistant|human|out|solut)\]\s*[:：]?|(?:답변|정답|도우미|assistant|answer)\s*[:：])\s*)+", re.I,
 )
 
 

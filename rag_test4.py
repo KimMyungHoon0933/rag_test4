@@ -171,7 +171,7 @@ def stream_answer(model, prompt, container, *, document=False):
             or NO_DOCUMENT_ANSWER.startswith(preview.rstrip(".").strip())
         ):
             continue
-        if preview and not "[답변]".startswith(preview):
+        if preview and not any(label.startswith(preview) for label in ("[답변]", "도우미:", "[도우미]")):
             container.markdown(preview)
 
     text = "".join(chunks)
