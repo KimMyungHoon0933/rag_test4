@@ -131,7 +131,7 @@ GENERAL_ANSWER_INSTRUCTION = "질문에 바로 답하세요. 간단한 사실을
 CHAT_PROMPT = ChatPromptTemplate.from_messages([
     ("system", "{instruction}"),
     MessagesPlaceholder("history", n_messages=4),
-    ("human", "질문: {question}\n답변:"),
+    ("human", "{question}"),
 ])
 
 
@@ -149,20 +149,10 @@ def print_history(history):
             st.markdown(clean_reply(message.content) if role == "assistant" else message.content)
 
 
-def model_prompt(template, **values):
-    messages = template.format_messages(**values)
-    # LangServe's Ollama LLM receives a string instead of chat message objects.
-    previous = [
-        f"{'사용자' if isinstance(message, HumanMessage) else '도우미'}: {message.content}"
-        for message in messages[1:-1]
-    ]
-    return "\n".join((messages[0].content, *previous, messages[-1].content))
-
-
-def stream_answer(model, prompt, container, *, document=False):
+def stream_answer(model, messages, container, *, document=False):
     chain = model | StrOutputParser()
     chunks = []
-    for chunk in chain.stream(prompt):
+    for chunk in chain.stream(messages):
         chunks.append(chunk)
         preview = clean_reply("".join(chunks))
         # Keep legacy envelopes and the fallback marker out of the visible stream.
@@ -467,13 +457,12 @@ def main():
                         document_llm = remote_runnable(document_url or default_document_url, headers)
                     else:
                         document_llm = make_llm(document_model, base_url, document_reply=True)
-                    document_prompt = model_prompt(
-                        RAG_PROMPT,
+                    document_messages = RAG_PROMPT.format_messages(
                         question=document_question,
                         context=format_docs(documents),
                         history=history,
                     )
-                    answer = stream_answer(document_llm, document_prompt, response, document=True)
+                    answer = stream_answer(document_llm, document_messages, response, document=True)
 
             if not answer:
                 short_prompt = remote_url == DEFAULT_LANGSERVE_URL or (
@@ -484,10 +473,10 @@ def main():
                     instruction += " 알 수 없는 개인 정보는 추측하지 마세요."
                 if history:
                     instruction += " " + FOLLOW_UP_INSTRUCTION
-                prompt = model_prompt(
-                    CHAT_PROMPT, question=question, history=history, instruction=instruction
+                messages = CHAT_PROMPT.format_messages(
+                    question=question, history=history, instruction=instruction
                 )
-                answer = stream_answer(general_llm, prompt, response)
+                answer = stream_answer(general_llm, messages, response)
             return answer or "답변을 생성하지 못했습니다. 질문을 조금 다르게 말해 주세요."
 
         chain_with_memory = RunnableWithMessageHistory(

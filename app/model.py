@@ -35,12 +35,10 @@ def make_llm(model: str, base_url: str, *, document_reply: bool = False):
     if document_reply:
         options["num_predict"] = 256
     model_name = model.partition(":")[0].casefold()
-    if model_name in {CUSTOM_Q8_NAME, LEGACY_ALPACA_NAME}:
-        llm = OllamaLLM(**options, num_ctx=4096)
-        if model_name == LEGACY_ALPACA_NAME:
-            return llm.bind(
-                template=ALPACA_TEMPLATE,
-                stop=["### Instruction:", "### Input:", "### Response:", "### Response is:", "[INST]"],
-            )
-        return llm
-    return ChatOllama(**options, num_ctx=8192)
+    if model_name == LEGACY_ALPACA_NAME:
+        return OllamaLLM(**options, num_ctx=4096).bind(
+            template=ALPACA_TEMPLATE,
+            stop=["### Instruction:", "### Input:", "### Response:", "### Response is:", "[INST]"],
+        )
+    num_ctx = 4096 if model_name == CUSTOM_Q8_NAME else 8192
+    return ChatOllama(**options, num_ctx=num_ctx)
