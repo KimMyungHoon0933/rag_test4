@@ -44,7 +44,7 @@ class GroundedReply:
 
 
 REPLY_PREFIX = re.compile(
-    r"^(?:(?:\[(?:assistant|human|out|solut)\]\s*:?|(?:답변|정답|assistant|answer)\s*[:：])\s*)+", re.I,
+    r"^(?:(?:\[(?:답변|assistant|human|out|solut)\]\s*[:：]?|(?:답변|정답|assistant|answer)\s*[:：])\s*)+", re.I,
 )
 
 
@@ -77,6 +77,16 @@ def decode_document_reply(text: str) -> dict | None:
     except (TypeError, ValueError):
         return None
     return reply if isinstance(reply, dict) else None
+
+
+def document_answer_text(text: str) -> str:
+    answer = clean_reply(text)
+    legacy_reply = decode_document_reply(answer)
+    # Older document servers may still wrap the generated answer in a citation envelope.
+    if legacy_reply is not None and {"citations", "answer"} <= legacy_reply.keys():
+        value = legacy_reply["answer"]
+        return clean_reply(value) if isinstance(value, str) else ""
+    return answer
 
 
 def document_reply_abstained(text: str) -> bool:
